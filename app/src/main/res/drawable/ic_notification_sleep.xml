@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Crescent Moon -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M16.5,13.5 C16.5,17.64 13.14,21 9,21 C8.64,21 8.29,20.97 7.95,20.92 C9.86,22.25 12.23,23 14.8,23 C20.32,23 24.8,18.52 24.8,13 C24.8,8.87 22.3,5.32 18.78,3.67 C17.34,6.46 16.5,9.63 16.5,13.5 Z"/>
+
+    <!-- Zzz -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M4,3 L10,3 L4,10 L10,10"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round"
+        android:strokeLineCap="round"/>
+
+    <!-- smaller z -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,5 L16,5 L12,9 L16,9"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.2"
+        android:strokeLineJoin="round"
+        android:strokeLineCap="round"/>
+
+</vector>

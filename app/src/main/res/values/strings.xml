@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">SleepAid</string>
+    <string name="notification_channel_name">Sleep Enforcer</string>
+</resources>

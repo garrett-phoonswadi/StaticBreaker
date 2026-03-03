@@ -1,0 +1,91 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    
+    <!-- Deep night sky background -->
+    <path
+        android:fillColor="#1A1A2E"
+        android:pathData="M 0 0 L 108 0 L 108 108 L 0 108 Z"/>
+
+    <!-- A Crescent Moon -->
+    <path
+        android:fillColor="#F9D71C"
+        android:pathData="M 85 20 C 85 28.2843 78.2843 35 70 35 C 75.5228 35 80 39.4772 80 45 C 88.2843 45 95 38.2843 95 30 C 95 24.4772 90.5228 20 85 20 Z" />
+        
+    <!-- Little Zzz's floating up -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 55 45 L 62 45 L 55 53 L 62 53 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round"/>
+        
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 68 32 L 73 32 L 68 38 L 73 38 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1"
+        android:strokeLineJoin="round"/>
+
+    <!-- Two palm tree trunks on the sides -->
+    <path
+        android:fillColor="#4A3B32"
+        android:pathData="M 5 100 L 15 100 L 12 50 L 8 50 Z" />
+    <path
+        android:fillColor="#4A3B32"
+        android:pathData="M 93 100 L 103 100 L 100 50 L 96 50 Z" />
+
+    <!-- Palm Leaves Left -->
+    <path
+        android:fillColor="#2E8B57"
+        android:pathData="M 10 50 C 0 50 0 30 0 30 C 15 35 25 20 25 20 C 25 35 35 45 35 45 C 20 45 10 50 10 50 Z" />
+        
+    <!-- Palm Leaves Right -->
+    <path
+        android:fillColor="#2E8B57"
+        android:pathData="M 98 50 C 108 50 108 30 108 30 C 93 35 83 20 83 20 C 83 35 73 45 73 45 C 88 45 98 50 98 50 Z" />
+
+    <!-- The Hammock string attaching to the trees -->
+    <path
+        android:strokeColor="#D7CCC8"
+        android:strokeWidth="2"
+        android:pathData="M 12 70 Q 54 100 96 70"
+        android:fillColor="#00000000"/>
+
+    <!-- The Hammock Cloth -->
+    <path
+        android:fillColor="#E0ACA4"
+        android:pathData="M 22 76 Q 54 98 86 76 Q 54 110 22 76 Z" />
+
+    <!-- Android Guy Body inside hammock -->
+    <path
+        android:fillColor="#3DDC84"
+        android:pathData="M 38 68 C 38 68 54 62 70 68 L 70 82 C 54 86 38 82 38 82 Z" />
+
+    <!-- Android Guy Head (tilted back sleeping) -->
+    <path
+        android:fillColor="#3DDC84"
+        android:pathData="M 32 60 C 32 50 48 50 48 60 Z" />
+        
+    <!-- Android Guy Antennae -->
+    <path
+        android:strokeColor="#3DDC84"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M 36 53 L 33 46 M 44 53 L 47 46" />
+
+    <!-- Sleepy Android Guy Eyes (closed slits) -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M 36 56 Q 38 58 40 56 M 42 56 Q 44 58 46 56" />
+
+    <!-- Android Guy Arm hanging down over the hammock -->
+    <path
+        android:fillColor="#3DDC84"
+        android:pathData="M 50 80 C 50 90 56 90 56 80 Z" />
+
+</vector>
