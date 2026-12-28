@@ -1,12 +1,9 @@
-package com.example.sleepaid
+package com.StaticBreaker.StaticBreak
 
-import android.app.AlertDialog
 import android.content.Context
 import android.graphics.Color
 import android.graphics.PixelFormat
-import android.os.Build
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
@@ -24,11 +21,7 @@ class BlockOverlayWindow(private val context: Context) {
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
             // LAYOUT_IN_SCREEN ensures it draws completely over everything, even the status bar
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            } else {
-                WindowManager.LayoutParams.TYPE_PHONE
-            },
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or 
             WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
@@ -42,7 +35,7 @@ class BlockOverlayWindow(private val context: Context) {
         container.setBackgroundColor(Color.BLACK)
 
         val textView = TextView(context)
-        textView.text = "Go to sleep.\nUnlocks in the morning."
+        textView.text = "You're taking a Static break.\nUnlocks in a bit."
         textView.setTextColor(Color.WHITE)
         textView.textSize = 28f // Made the text slightly bigger for impact
         textView.gravity = Gravity.CENTER

@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SleepAid"
+rootProject.name = "StaticBreaker"
 include(":app")

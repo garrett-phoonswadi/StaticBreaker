@@ -1,4 +1,4 @@
-package com.example.sleepaid
+package com.StaticBreaker.StaticBreak
 
 import android.app.AppOpsManager
 import android.content.Context
@@ -34,8 +34,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.sleepaid.ui.screens.MainAppListScreen
-import com.example.sleepaid.ui.theme.SleepAidTheme
+import com.StaticBreaker.StaticBreak.ui.screens.MainAppListScreen
+import com.StaticBreaker.StaticBreak.ui.theme.StaticBreakerTheme
 
 class MainActivity : ComponentActivity() {
 
@@ -65,14 +65,11 @@ class MainActivity : ComponentActivity() {
             }
         }
         setContent {
-            SleepAidTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    PermissionCheckerScreen(
-                        context = this,
-                        modifier = Modifier.padding(innerPadding),
-                        trigger = triggerRecomposition
-                    )
-                }
+            StaticBreakerTheme {
+                PermissionCheckerScreen(
+                    context = this,
+                    trigger = triggerRecomposition
+                )
             }
         }
     }
@@ -118,7 +115,7 @@ fun PermissionCheckerScreen(context: Context, modifier: Modifier = Modifier, tri
 
     LaunchedEffect(trigger) {
         if (usageGranted && overlayGranted) {
-           val prefs = com.example.sleepaid.preferences.AppPreferences(context) 
+           val prefs = com.StaticBreaker.StaticBreak.preferences.AppPreferences(context) 
            if (prefs.isServiceEnabled()) {
                val serviceIntent = Intent(context, AppWatcherService::class.java)
                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -132,51 +129,54 @@ fun PermissionCheckerScreen(context: Context, modifier: Modifier = Modifier, tri
 
     if (usageGranted && overlayGranted) {
         // Permissions granted! Show the main app screen.
-        MainAppListScreen()
+        MainAppListScreen(modifier = modifier)
     } else {
-        Column(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            // Show the permission request screen
-            Text(
-                text = "SleepAid requires two powerful permissions to enforce your sleep schedule.",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(32.dp))
-
-            Button(
-                onClick = { 
-                    val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    }
-                    context.startActivity(intent)
-                },
-                enabled = !usageGranted
+        Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                Text(if (usageGranted) "✅ Usage Stats Granted" else "Grant Usage Stats (See current app)")
-            }
+                // Show the permission request screen
+                Text(
+                    text = "StaticBreaker requires two powerful permissions to enforce your sleep schedule.",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(32.dp))
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Button(
+                    onClick = { 
+                        val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                        }
+                        context.startActivity(intent)
+                    },
+                    enabled = !usageGranted
+                ) {
+                    Text(if (usageGranted) "✅ Usage Stats Granted" else "Grant Usage Stats (See current app)")
+                }
 
-            Button(
-                onClick = { 
-                    val intent = Intent(
-                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        Uri.parse("package:${context.packageName}")
-                    ).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    }
-                    context.startActivity(intent)
-                },
-                enabled = !overlayGranted
-            ) {
-                Text(if (overlayGranted) "✅ Overlay Granted" else "Grant Display Over Apps (Block screen)")
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Button(
+                    onClick = { 
+                        val intent = Intent(
+                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.parse("package:${context.packageName}")
+                        ).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                        }
+                        context.startActivity(intent)
+                    },
+                    enabled = !overlayGranted
+                ) {
+                    Text(if (overlayGranted) "✅ Overlay Granted" else "Grant Display Over Apps (Block screen)")
+                }
             }
         }
     }

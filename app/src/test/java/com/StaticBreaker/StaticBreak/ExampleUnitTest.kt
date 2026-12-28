@@ -1,4 +1,4 @@
-package com.example.sleepaid
+package com.StaticBreaker.StaticBreak
 
 import org.junit.Test
 

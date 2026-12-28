@@ -1,4 +1,4 @@
-package com.example.sleepaid
+package com.StaticBreaker.StaticBreak
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -14,7 +14,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.util.Log
-import com.example.sleepaid.preferences.AppPreferences
+import com.StaticBreaker.StaticBreak.preferences.AppPreferences
 import java.util.Calendar
 
 class AppWatcherService : Service() {
@@ -26,7 +26,7 @@ class AppWatcherService : Service() {
 
     // This gets called when the service starts
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        Log.d("SleepAid", "AppWatcherService has started")
+        Log.d("StaticBreaker", "AppWatcherService has started")
         
         // Android 8+ REQUIRES background services to show a sticky notification
         // so the user knows an app is actively running in the background.
@@ -45,15 +45,13 @@ class AppWatcherService : Service() {
 
     private fun createNotification(): Notification {
         val channelId = "sleep_aid_channel"
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                channelId,
-                getString(R.string.notification_channel_name),
-                NotificationManager.IMPORTANCE_LOW 
-            )
-            val manager = getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(channel)
-        }
+        val channel = NotificationChannel(
+            channelId,
+            getString(R.string.notification_channel_name),
+            NotificationManager.IMPORTANCE_LOW
+        )
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(channel)
 
         val pendingIntent = PendingIntent.getActivity(
             this,
@@ -64,22 +62,12 @@ class AppWatcherService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        return if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            Notification.Builder(this, channelId)
-                .setContentTitle("SleepAid Active")
-                .setContentText("Enforcing your sleep schedule.")
-                .setSmallIcon(R.drawable.ic_notification_sleep)
-                .setContentIntent(pendingIntent)
-                .build()
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(this)
-                .setContentTitle("SleepAid Active")
-                .setContentText("Enforcing your sleep schedule.")
-                .setSmallIcon(R.drawable.ic_notification_sleep)
-                .setContentIntent(pendingIntent)
-                .build()
-        }
+        return Notification.Builder(this, channelId)
+            .setContentTitle("StaticBreaker Active")
+            .setContentText("Enforcing your sleep schedule.")
+            .setSmallIcon(R.drawable.ic_notification_sleep)
+            .setContentIntent(pendingIntent)
+            .build()
     }
 
     private fun startWatching() {
@@ -98,25 +86,28 @@ class AppWatcherService : Service() {
 
                         // Convert times to minutes for easier comparison
                         val currentTotalMinutes = currentHour * 60 + currentMinute
-                        val startTotalMinutes = config.blockStartHour * 60 + config.blockStartMinute
-                        var endTotalMinutes = config.blockEndHour * 60 + config.blockEndMinute
-
                         var shouldBlock = false
+                        for (schedule in config.schedules) {
+                            val startTotalMinutes = schedule.startHour * 60 + schedule.startMinute
+                            val endTotalMinutes = schedule.endHour * 60 + schedule.endMinute
 
-                        // If the end time is "less" than the start time, it means it crosses midnight (e.g. 10 PM to 7 AM)
-                        if (endTotalMinutes < startTotalMinutes) {
-                            if (currentTotalMinutes >= startTotalMinutes || currentTotalMinutes < endTotalMinutes) {
-                                shouldBlock = true
-                            }
-                        } else {
-                            // Normal day window (e.g. 9 AM to 5 PM)
-                            if (currentTotalMinutes in startTotalMinutes until endTotalMinutes) {
-                                shouldBlock = true
+                            // If the end time is "less" than the start time, it means it crosses midnight (e.g. 10 PM to 7 AM)
+                            if (endTotalMinutes < startTotalMinutes) {
+                                if (currentTotalMinutes >= startTotalMinutes || currentTotalMinutes < endTotalMinutes) {
+                                    shouldBlock = true
+                                    break
+                                }
+                            } else {
+                                // Normal day window (e.g. 9 AM to 5 PM)
+                                if (currentTotalMinutes in startTotalMinutes until endTotalMinutes) {
+                                    shouldBlock = true
+                                    break
+                                }
                             }
                         }
 
                         if (shouldBlock) {
-                            Log.d("SleepAid", "BLOCKING: $foregroundApp")
+                            Log.d("StaticBreaker", "BLOCKING: $foregroundApp")
 
                             blockOverlayWindow.show()
 
@@ -169,7 +160,10 @@ class AppWatcherService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         handler.removeCallbacksAndMessages(null) // Stop checking when stopped
-        Log.d("SleepAid", "AppWatcherService has stopped")
+        if (::blockOverlayWindow.isInitialized) {
+            blockOverlayWindow.hide()
+        }
+        Log.d("StaticBreaker", "AppWatcherService has stopped")
     }
 }
 

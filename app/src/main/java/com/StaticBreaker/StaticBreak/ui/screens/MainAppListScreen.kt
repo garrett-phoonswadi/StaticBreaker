@@ -1,4 +1,4 @@
-package com.example.sleepaid.ui.screens
+package com.StaticBreaker.StaticBreak.ui.screens
 
 import android.content.Intent
 
@@ -47,11 +47,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.core.graphics.drawable.toBitmap
-import com.example.sleepaid.data.AppRepository
-import com.example.sleepaid.data.InstalledApp
-import com.example.sleepaid.preferences.AppPreferences
-import com.example.sleepaid.preferences.BlockedAppConfig
+import com.StaticBreaker.StaticBreak.data.AppRepository
+import com.StaticBreaker.StaticBreak.data.InstalledApp
+import com.StaticBreaker.StaticBreak.preferences.AppPreferences
+import com.StaticBreaker.StaticBreak.preferences.BlockedAppConfig
+import com.StaticBreaker.StaticBreak.billing.BillingManager
+import android.app.Activity
+import androidx.compose.material3.IconButton
 import java.util.Calendar
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import com.StaticBreaker.StaticBreak.preferences.Schedule
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 
 import kotlinx.coroutines.delay
 
@@ -61,22 +73,27 @@ fun MainAppListScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val appRepository = remember { AppRepository(context) }
     val preferences = remember { AppPreferences(context) }
+    val billingManager = remember { BillingManager(context) }
+
+    LaunchedEffect(Unit) {
+        billingManager.startConnection()
+    }
     
     var apps by remember { mutableStateOf<List<InstalledApp>>(emptyList()) }
     
     // We need to know the current time to see if we should disable the sliders
     var currentMinutesOfDay by remember { mutableStateOf(0) }
-    
+    var isServiceEnabled by remember { mutableStateOf(preferences.isServiceEnabled()) }
+    var isStrictModeEnabled by remember { mutableStateOf(preferences.isStrictModeEnabled()) }
+    var showStrictModeDialog by remember { mutableStateOf(false) }
+
     // Function to handle saving to disk whenever a change occurs
     val saveToDisk = { appList: List<InstalledApp> ->
         val configsToSave = appList.map { 
             BlockedAppConfig(
                 packageName = it.packageName,
                 isBlocked = it.isBlocked,
-                blockStartHour = it.blockStartHour,
-                blockStartMinute = it.blockStartMinute,
-                blockEndHour = it.blockEndHour,
-                blockEndMinute = it.blockEndMinute
+                schedules = it.schedules
             )
         }
         preferences.saveAppConfigs(configsToSave)
@@ -94,10 +111,7 @@ fun MainAppListScreen(modifier: Modifier = Modifier) {
                 // If we found saved settings for this app, apply them
                 systemApp.copy(
                     isBlocked = savedConfig.isBlocked,
-                    blockStartHour = savedConfig.blockStartHour,
-                    blockStartMinute = savedConfig.blockStartMinute,
-                    blockEndHour = savedConfig.blockEndHour,
-                    blockEndMinute = savedConfig.blockEndMinute
+                    schedules = savedConfig.schedules ?: emptyList() 
                 )
             } else {
                 systemApp
@@ -114,21 +128,104 @@ fun MainAppListScreen(modifier: Modifier = Modifier) {
         }
     }
 
+    // Determine if any app is currently in a blocked window
+    val isAnyAppCurrentlyBlocked = remember(apps, currentMinutesOfDay, isServiceEnabled) {
+        if (!isServiceEnabled) return@remember false
+        apps.any { app ->
+            if (!app.isBlocked) return@any false
+            app.schedules.any { schedule ->
+                val startTotalMinutes = schedule.startHour * 60 + schedule.startMinute
+                val endTotalMinutes = schedule.endHour * 60 + schedule.endMinute
+                if (endTotalMinutes < startTotalMinutes) {
+                    currentMinutesOfDay >= startTotalMinutes || currentMinutesOfDay < endTotalMinutes
+                } else {
+                    currentMinutesOfDay in startTotalMinutes until endTotalMinutes
+                }
+            }
+        }
+    }
+
+    // Main service toggle cannot be changed if Strict Mode is on AND an app is blocked
+    val isMainToggleEnabled = !(isStrictModeEnabled && isAnyAppCurrentlyBlocked)
+
+    if (showStrictModeDialog) {
+        var dontShowAgain by remember { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = { showStrictModeDialog = false },
+            title = { Text("Enable Strict Mode?") },
+            text = {
+                Column {
+                    Text("Entering Strict Mode will enforce schedules permanently. You cannot change them or disable the app until the schedules have ended.")
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable { dontShowAgain = !dontShowAgain }
+                    ) {
+                        Checkbox(
+                            checked = dontShowAgain,
+                            onCheckedChange = { dontShowAgain = it }
+                        )
+                        Text("Don't show this again")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (dontShowAgain) {
+                        preferences.setStrictModeWarningSuppressed(true)
+                    }
+                    isStrictModeEnabled = true
+                    preferences.setStrictModeEnabled(true)
+                    showStrictModeDialog = false
+                }) {
+                    Text("Enable")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showStrictModeDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                  title = { Text("Sleep Scheduler", fontWeight = FontWeight.Bold) },
+                  title = { Text("Static Scheduler", fontWeight = FontWeight.Bold) },
                   actions = {
-                      var isServiceEnabled by remember { mutableStateOf(preferences.isServiceEnabled()) }
 
-                      Text("ON", modifier = Modifier.padding(end = 8.dp), color = MaterialTheme.colorScheme.onPrimary)
+                      IconButton(
+                            onClick = { billingManager.launchBillingFlow(context as Activity) }
+                        ) {
+                            Text("", fontSize = 24.sp)
+                        }
+
+                        // Strict Mode Toggle
+                        Text("Strict", modifier = Modifier.padding(end = 4.dp), color = MaterialTheme.colorScheme.onSurface)
+                        Switch(
+                            checked = isStrictModeEnabled,
+                            onCheckedChange = { isChecked ->
+                                if (isChecked && !preferences.isStrictModeWarningSuppressed()) {
+                                    showStrictModeDialog = true
+                                } else {
+                                    isStrictModeEnabled = isChecked
+                                    preferences.setStrictModeEnabled(isChecked)
+                                }
+                            },
+                            modifier = Modifier.padding(end = 8.dp),
+                            enabled = !isAnyAppCurrentlyBlocked || !isStrictModeEnabled // Can't turn off if already Strict + Blocked
+                        )
+
+                        Text("ON", modifier = Modifier.padding(end = 8.dp), color = MaterialTheme.colorScheme.onSurface)
                       Switch(
                           checked = isServiceEnabled,
+                          enabled = isMainToggleEnabled,
                           onCheckedChange = { isChecked ->
                               isServiceEnabled = isChecked
                               preferences.setServiceEnabled(isChecked)
                               
-                              val serviceIntent = Intent(context, com.example.sleepaid.AppWatcherService::class.java)
+                              val serviceIntent = Intent(context, com.StaticBreaker.StaticBreak.AppWatcherService::class.java)
                               if (isChecked) {
                                   if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                                       context.startForegroundService(serviceIntent)
@@ -168,6 +265,7 @@ fun MainAppListScreen(modifier: Modifier = Modifier) {
                     AppListItem(
                         app = app,
                         currentMinutesOfDay = currentMinutesOfDay,
+                        isServiceEnabled = isServiceEnabled,
                         onBlockToggled = { isBlocked ->
                             // Update the list state when a switch is toggled
                             val index = apps.indexOf(app)
@@ -194,38 +292,47 @@ fun MainAppListScreen(modifier: Modifier = Modifier) {
         }
     }
 }
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppListItem(
     app: InstalledApp,
     currentMinutesOfDay: Int,
+    isServiceEnabled: Boolean,
     onBlockToggled: (Boolean) -> Unit,
     onTimeUpdated: (InstalledApp) -> Unit
 ) {
-    var showStartTimePicker by remember { mutableStateOf(false) }
-    var showEndTimePicker by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val preferences = remember { AppPreferences(context) }
+    var showStartTimePickerForIndex by remember { mutableStateOf<Int?>(null) }
+    var showEndTimePickerForIndex by remember { mutableStateOf<Int?>(null) }
 
-    // Check if the current time falls inside this app's block window
-    val startTotalMinutes = app.blockStartHour * 60 + app.blockStartMinute
-    val endTotalMinutes = app.blockEndHour * 60 + app.blockEndMinute
-    
     var isCurrentlyInsideBlockWindow = false
-    if (app.isBlocked) {
-        if (endTotalMinutes < startTotalMinutes) {
-            // Crosses midnight
-            if (currentMinutesOfDay >= startTotalMinutes || currentMinutesOfDay < endTotalMinutes) {
-                isCurrentlyInsideBlockWindow = true
-            }
-        } else {
-            // Normal day window
-            if (currentMinutesOfDay in startTotalMinutes until endTotalMinutes) {
-                isCurrentlyInsideBlockWindow = true
+    
+    // Check if the current time falls inside any of this app's block windows
+    // We check this even if the app is currently unblocked, so the user can't
+    // unblock an app and then modify the window to bypass the block.
+    // However, if the master service is disabled, we never lock the UI
+    if (app.isBlocked && isServiceEnabled) {
+        for (schedule in app.schedules) {
+            val startTotalMinutes = schedule.startHour * 60 + schedule.startMinute
+            val endTotalMinutes = schedule.endHour * 60 + schedule.endMinute
+            if (endTotalMinutes < startTotalMinutes) {
+                if (currentMinutesOfDay >= startTotalMinutes || currentMinutesOfDay < endTotalMinutes) {
+                    isCurrentlyInsideBlockWindow = true
+                    break
+                }
+            } else {
+                if (currentMinutesOfDay in startTotalMinutes until endTotalMinutes) {
+                    isCurrentlyInsideBlockWindow = true
+                    break
+                }
             }
         }
     }
 
-    // Determine opacity based on whether it is locked out
+    val isStrictModeEnabled = preferences.isStrictModeEnabled()
+    val isAppLockedByStrictMode = isStrictModeEnabled && isCurrentlyInsideBlockWindow
+
     val alpha = if (isCurrentlyInsideBlockWindow) 0.5f else 1f
 
     Column(
@@ -234,7 +341,6 @@ fun AppListItem(
             .padding(vertical = 8.dp, horizontal = 16.dp)
             .alpha(alpha)
     ) {
-        // Top Row: Icon, Name, Switch
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -258,7 +364,7 @@ fun AppListItem(
                     )
                     if (isCurrentlyInsideBlockWindow) {
                         Text(
-                            text = "Currently Blocked",
+                            text = if (isAppLockedByStrictMode) "Locked by Strict Mode" else "Currently Blocked",
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -269,60 +375,93 @@ fun AppListItem(
             Switch(
                 checked = app.isBlocked,
                 onCheckedChange = { onBlockToggled(it) },
-                enabled = !isCurrentlyInsideBlockWindow // Disable clicking if currently blocked!
+                enabled = !isAppLockedByStrictMode // Disable switch if strict mode is enforcing a block
             )
         }
 
-        // Expanded Options: Only show when the switch is ON
         AnimatedVisibility(visible = app.isBlocked) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 8.dp, start = 64.dp) // Indented to align with text
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                TimePickerButton(
-                    label = "Block From",
-                    timeString = formatTime(app.blockStartHour, app.blockStartMinute),
-                    onClick = { if (!isCurrentlyInsideBlockWindow) showStartTimePicker = true } // Prevent opening clock
-                )
+            Column {
+                app.schedules.forEachIndexed { index, schedule ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp, bottom = 8.dp, start = 64.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TimePickerButton(
+                            label = "Block From",
+                            timeString = formatTime(schedule.startHour, schedule.startMinute),
+                            onClick = { if (!isAppLockedByStrictMode) showStartTimePickerForIndex = index }
+                        )
+                        
+                        TimePickerButton(
+                            label = "Until",
+                            timeString = formatTime(schedule.endHour, schedule.endMinute),
+                            onClick = { if (!isAppLockedByStrictMode) showEndTimePickerForIndex = index }
+                        )
+                        
+                        IconButton(onClick = {
+                            val newSchedules = app.schedules.toMutableList()
+                            if(newSchedules.size > 1) {
+                                newSchedules.removeAt(index)
+                                onTimeUpdated(app.copy(schedules = newSchedules))
+                            }
+                        }, enabled = app.schedules.size > 1 && !isAppLockedByStrictMode) {
+                            Icon(Icons.Default.Delete, contentDescription = "Delete schedule")
+                        }
+                    }
+                }
                 
-                TimePickerButton(
-                    label = "Until",
-                    timeString = formatTime(app.blockEndHour, app.blockEndMinute),
-                    onClick = { if (!isCurrentlyInsideBlockWindow) showEndTimePicker = true } // Prevent opening clock
-                )
+                TextButton(
+                    onClick = {
+                        val newSchedules = app.schedules.toMutableList()
+                        newSchedules.add(Schedule(11, 0, 14, 0)) // default 11am to 2pm for new blocks
+                        onTimeUpdated(app.copy(schedules = newSchedules))
+                    },
+                    modifier = Modifier.padding(start = 64.dp),
+                    enabled = !isAppLockedByStrictMode
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = "Add Schedule")
+                    Spacer(Modifier.width(4.dp))
+                    Text("Add Schedule")
+                }
             }
         }
     }
 
-    if (showStartTimePicker) {
+    showStartTimePickerForIndex?.let { index ->
+        val schedule = app.schedules[index]
         TimePickerDialog(
             title = "Select Start Time",
-            initialHour = app.blockStartHour,
-            initialMinute = app.blockStartMinute,
-            onDismiss = { showStartTimePicker = false },
+            initialHour = schedule.startHour,
+            initialMinute = schedule.startMinute,
+            onDismiss = { showStartTimePickerForIndex = null },
             onConfirm = { hour, minute ->
-                onTimeUpdated(app.copy(blockStartHour = hour, blockStartMinute = minute))
-                showStartTimePicker = false
-                // Auto-open End Time picker after Start Time is selected!
-                showEndTimePicker = true
+                val newSchedules = app.schedules.toMutableList()
+                newSchedules[index] = schedule.copy(startHour = hour, startMinute = minute)
+                onTimeUpdated(app.copy(schedules = newSchedules))
+                showStartTimePickerForIndex = null
+                showEndTimePickerForIndex = index
             }
         )
     }
 
-    if (showEndTimePicker) {
+    showEndTimePickerForIndex?.let { index ->
+        val schedule = app.schedules[index]
         TimePickerDialog(
             title = "Select End Time",
-            initialHour = app.blockEndHour,
-            initialMinute = app.blockEndMinute,
-            onDismiss = { showEndTimePicker = false },
+            initialHour = schedule.endHour,
+            initialMinute = schedule.endMinute,
+            onDismiss = { showEndTimePickerForIndex = null },
             onConfirm = { hour, minute ->
-                onTimeUpdated(app.copy(blockEndHour = hour, blockEndMinute = minute))
-                showEndTimePicker = false
+                val newSchedules = app.schedules.toMutableList()
+                newSchedules[index] = schedule.copy(endHour = hour, endMinute = minute)
+                onTimeUpdated(app.copy(schedules = newSchedules))
+                showEndTimePickerForIndex = null
             }
         )
     }
@@ -402,5 +541,6 @@ fun TimePickerDialog(
         }
     }
 }
+
 
 

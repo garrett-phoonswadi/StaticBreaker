@@ -1,19 +1,18 @@
-package com.example.sleepaid.data
+package com.StaticBreaker.StaticBreak.data
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 
+import com.StaticBreaker.StaticBreak.preferences.Schedule
+
 data class InstalledApp(
     val packageName: String,
     val name: String,
     val icon: Drawable,
     var isBlocked: Boolean = false,
-    var blockStartHour: Int = 22, // Default 10 PM
-    var blockStartMinute: Int = 0,
-    var blockEndHour: Int = 7,    // Default 7 AM
-    var blockEndMinute: Int = 0
+    var schedules: List<Schedule> = listOf(Schedule(22, 0, 7, 0))
 )
 
 class AppRepository(private val context: Context) {

@@ -1,4 +1,4 @@
-package com.example.sleepaid.ui.theme
+package com.StaticBreaker.StaticBreak.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
